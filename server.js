@@ -113,7 +113,7 @@ app.post("/api/generate", async (req, res) => {
     const data = await apiResponse.json().catch(() => ({}));
     if (!apiResponse.ok) {
       // Keep provider details and credentials out of the browser response.
-      console.error("AI provider request failed:", apiResponse.status, data.error?.message || "Unknown provider error");
+      console.error("AI provider request https://api.groq.com/openai/v1/responses
       return res.status(502).json({ error: "AI service se response nahi mila. Server logs check karein." });
     }
 
