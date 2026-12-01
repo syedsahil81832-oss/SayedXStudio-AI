@@ -6,8 +6,8 @@ const path = require("node:path");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const API_KEY = process.env.OPENAI_API_KEY;
-const MODEL = process.env.OPENAI_MODEL;
+const API_KEY = process.env.GROQ_API_KEY;
+const MODEL = process.env.GROQ_MODEL;
 
 if (!API_KEY) {
   console.error("Missing OPENAI_API_KEY environment variable.");
