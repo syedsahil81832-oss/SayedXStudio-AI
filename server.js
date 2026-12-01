@@ -110,7 +110,7 @@ app.post("/api/generate", async (req, res) => {
       signal: AbortSignal.timeout(60_000)
     });
 
-    const data = await https://api.groq.com/openai/v1/responses
+    const apiResponse = await fetch("https://api.groq.com/openai/v1/responses", {
     if (!apiResponse.ok) {
       // Keep provider details and credentials out of the browser response.
       console.error("AI provider request https://api.groq.com/openai/v1/responses
