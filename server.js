@@ -94,8 +94,10 @@ app.post("/api/generate", async (req, res) => {
   }
 
   try {
+    
     const prompt = buildPrompt(body);
-    const apiResponse = await fetch("https://api.openai.com/v1/responses", {
+
+    const apiResponse = await fetch("https://api.groq.com/openai/v1/responses", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${API_KEY}`,
@@ -107,18 +109,24 @@ app.post("/api/generate", async (req, res) => {
         input: prompt.input,
         max_output_tokens: 1200
       }),
-      signal: AbortSignal.timeout(60_000)
+      signal: AbortSignal.timeout(60000)
     });
 
-    const apiResponse = await fetch("https://api.groq.com/openai/v1/responses", {
+    const data = await apiResponse.json().catch(() => ({}));
+
     if (!apiResponse.ok) {
-      // Keep provider details and credentials out of the browser response.
-      console.error("AI provider request https://api.groq.com/openai/v1/responses
-      return res.status(502).json({ error: "AI service se response nahi mila. Server logs check karein." });
+      console.error(
+        "AI provider request failed:",
+        apiResponse.status,
+        data.error?.message || "Unknown provider error"
+      );
+      return res.status(502).json({
+        error: "AI service se response nahi mila. Server logs check karein."
+      });
     }
 
     const text = extractOutputText(data);
-    if (!text) {
+
       console.error("AI provider returned no text output.");
       return res.status(502).json({ error: "AI service ne text response nahi diya." });
     }
