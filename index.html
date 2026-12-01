@@ -422,4 +422,149 @@
       row.className = "clip";
       const video = document.createElement("video");
       video.muted = true; video.playsInline = true; video.preload = "metadata";
-      video.dataset.objectUrl = URL.createObj
+      
+video.dataset.objectUrl = URL.createObjectURL(clip.file);
+      video.src = video.dataset.objectUrl;
+
+      const name = document.createElement("div");
+      name.className = "clip-name";
+      name.textContent = `${index + 1}. ${clip.file.name}`;
+
+      const controls = document.createElement("div");
+      controls.className = "clip-buttons";
+
+      const up = document.createElement("button");
+      up.textContent = "↑";
+      up.className = "secondary";
+      up.disabled = index === 0;
+      up.onclick = () => {
+        [clips[index - 1], clips[index]] = [clips[index], clips[index - 1]];
+        renderClips();
+      };
+
+      const down = document.createElement("button");
+      down.textContent = "↓";
+      down.className = "secondary";
+      down.disabled = index === clips.length - 1;
+      down.onclick = () => {
+        [clips[index], clips[index + 1]] = [clips[index + 1], clips[index]];
+        renderClips();
+      };
+
+      const remove = document.createElement("button");
+      remove.textContent = "✕";
+      remove.className = "danger";
+      remove.onclick = () => {
+        clips.splice(index, 1);
+        renderClips();
+      };
+
+      controls.append(up, down, remove);
+      row.append(video, name, controls);
+      list.append(row);
+    });
+
+    $("exportBtn").disabled = clips.length === 0;
+  }
+
+  $("clearBtn").onclick = () => {
+    clips = [];
+    renderClips();
+    $("downloadArea").replaceChildren();
+    setStatus("All clips removed.");
+  };
+
+  $("exportBtn").onclick = async () => {
+    if (!clips.length || exporting) return;
+
+    if (!window.FFmpeg) {
+      setStatus("Video editor library load nahi hui. Page refresh karke try karein.");
+      return;
+    }
+
+    exporting = true;
+    $("exportBtn").disabled = true;
+    $("progress").hidden = false;
+    $("progress").value = 0;
+
+    try {
+      if (!ffmpegInstance) {
+        setStatus("Video editor load ho raha hai...");
+        ffmpegInstance = window.FFmpeg.createFFmpeg({
+          log: false,
+          corePath: "https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js"
+        });
+        ffmpegInstance.setProgress(({ ratio }) => {
+          $("progress").value = Math.max(0, Math.min(100, ratio * 100));
+        });
+        await ffmpegInstance.load();
+      }
+
+      const fetchFile = window.FFmpeg.fetchFile;
+      const ff = ffmpegInstance;
+      const names = [];
+
+      for (let i = 0; i < clips.length; i++) {
+        setStatus(`Clip ${i + 1}/${clips.length} process ho rahi hai...`);
+
+        const input = `input${i}.mp4`;
+        const output = `part${i}.mp4`;
+
+        ff.FS("writeFile", input, await fetchFile(clips[i].file));
+
+        await ff.run(
+          "-i", input,
+          "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,setsar=1",
+          "-an", "-c:v", "libx264", "-preset", "ultrafast",
+          "-pix_fmt", "yuv420p", "-crf", "23",
+          "-movflags", "+faststart", output
+        );
+
+        names.push(output);
+        ff.FS("unlink", input);
+      }
+
+      const concatText = names.map(name => `file '${name}'`).join("\n");
+      ff.FS("writeFile", "list.txt", new TextEncoder().encode(concatText));
+
+      setStatus("Final video ban raha hai...");
+
+      await ff.run(
+        "-f", "concat", "-safe", "0", "-i", "list.txt",
+        "-c", "copy", "-movflags", "+faststart", "final.mp4"
+      );
+
+      const result = ff.FS("readFile", "final.mp4");
+      const blob = new Blob([result.buffer], { type: "video/mp4" });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "SayedXStudio-video.mp4";
+      link.className = "download-link";
+      link.textContent = "Download MP4 video";
+
+      $("downloadArea").replaceChildren(link);
+      setStatus("Video ready! Download button dabayein.");
+
+      names.concat(["list.txt", "final.mp4"]).forEach(name => {
+        try { ff.FS("unlink", name); } catch {}
+      });
+
+      setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+
+    } catch (error) {
+      setStatus("Export failed: " + error.message);
+    } finally {
+      exporting = false;
+      $("exportBtn").disabled = clips.length === 0;
+      $("progress").hidden = true;
+    }
+  };
+
+  renderClips();
+
+})();
+</script>
+</body>
+</html>
