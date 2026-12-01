@@ -129,7 +129,9 @@ app.post("/api/generate", async (req, res) => {
   }
 });
 
-app.use(express.static(path.join(__dirname)));
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
 
 app.listen(PORT, () => {
   console.log(`SayedXStudio running at http://localhost:${PORT}`);
